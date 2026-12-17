@@ -16,7 +16,7 @@ concurrency:
 jobs:
   ci:
     if: github.event_name == 'pull_request'
-    uses: tfg-timothy-crittenden/ci-workflows/.github/workflows/java-ci.yml@36d811ef97ab3b0686849f666bbfd985a78d2823 # v1.1.0
+    uses: tfg-timothy-crittenden/ci-workflows/.github/workflows/java-ci.yml@1c0c9d887740a8ec1520adcb5df626ad043b5444 # v1.2.1
     with:
       sonar-project-key: tfg-timothy-crittenden_user-service
       sonar-coverage-path: target/site/jacoco/jacoco.xml
@@ -28,11 +28,12 @@ jobs:
     permissions:
       contents: read
       packages: write
-    uses: tfg-timothy-crittenden/ci-workflows/.github/workflows/java-publish.yml@36d811ef97ab3b0686849f666bbfd985a78d2823 # v1.1.0
+    uses: tfg-timothy-crittenden/ci-workflows/.github/workflows/java-publish.yml@1c0c9d887740a8ec1520adcb5df626ad043b5444 # v1.2.1
     with:
       sonar-project-key: tfg-timothy-crittenden_user-service
       sonar-coverage-path: target/site/jacoco/jacoco.xml
       docker-target: ci
+      use-verified-jar: true
       image-tags: |
         ghcr.io/${{ github.repository }}:${{ github.sha }}
         ghcr.io/${{ github.repository }}:candidate
