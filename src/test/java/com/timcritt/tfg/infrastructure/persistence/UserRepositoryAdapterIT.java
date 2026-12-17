@@ -195,6 +195,13 @@ class UserRepositoryAdapterIT {
 
     @Test
     void shouldFindAllUsersWithGivenRole() {
+        List<Long> expectedTeacherIds = new java.util.ArrayList<>(
+                repository.findAllUsersByRole(Role.TEACHER)
+                        .stream()
+                        .map(User::getId)
+                        .toList()
+        );
+
         User student = createValidStudent();
 
         User teacher = User.createFromInvitation(
@@ -213,9 +220,16 @@ class UserRepositoryAdapterIT {
 
         List<User> teachers = repository.findAllUsersByRole(Role.TEACHER);
 
-        assertEquals(1, teachers.size());
-        assertEquals(savedTeacher.getId(), teachers.getFirst().getId());
-        assertTrue(teachers.getFirst().hasRole(Role.TEACHER));
+        expectedTeacherIds.add(savedTeacher.getId());
+
+        assertEquals(
+                expectedTeacherIds.stream().sorted().toList(),
+                teachers.stream().map(User::getId).sorted().toList()
+        );
+
+        assertTrue(teachers.stream().allMatch(
+                found -> found.hasRole(Role.TEACHER)
+        ));
     }
 
     @Test
