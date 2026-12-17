@@ -5,64 +5,36 @@ on:
     branches:
       - main
   pull_request:
-  
+
 permissions:
   contents: read
-  packages: write
-  
+
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build:
-    name: Build, Test and Analyze
-    runs-on: ubuntu-latest
+  ci:
+    if: github.event_name == 'pull_request'
+    uses: tfg-timothy-crittenden/ci-workflows/.github/workflows/java-ci.yml@36d811ef97ab3b0686849f666bbfd985a78d2823 # v1.1.0
+    with:
+      sonar-project-key: tfg-timothy-crittenden_user-service
+      sonar-coverage-path: target/site/jacoco/jacoco.xml
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Set up Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '21'
-          cache: maven
-
-      - name: Build and test
-        run: mvn -B clean verify
-
-      - name: SonarQube Cloud Scan
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: >
-          mvn -B
-          org.sonarsource.scanner.maven:sonar-maven-plugin:5.6.0.6792:sonar
-          -Dsonar.projectKey=tfg-timothy-crittenden_user-service
-          -Dsonar.organization=tfg-timothy-crittenden
-          -Dsonar.host.url=https://sonarcloud.io
-          -Dsonar.scanner.skipJreProvisioning=true
-          -Dsonar.java.binaries=target/classes
-          -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
-
-      - name: Log in to GitHub Container Registry
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build and push Docker image
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
-        with:
-          context: .
-          target: ci
-          push: true
-          tags: |
-            ghcr.io/${{ github.repository }}:${{ github.sha }}
-            ghcr.io/${{ github.repository }}:candidate
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      packages: write
+    uses: tfg-timothy-crittenden/ci-workflows/.github/workflows/java-publish.yml@36d811ef97ab3b0686849f666bbfd985a78d2823 # v1.1.0
+    with:
+      sonar-project-key: tfg-timothy-crittenden_user-service
+      sonar-coverage-path: target/site/jacoco/jacoco.xml
+      docker-target: ci
+      image-tags: |
+        ghcr.io/${{ github.repository }}:${{ github.sha }}
+        ghcr.io/${{ github.repository }}:candidate
+    secrets:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
