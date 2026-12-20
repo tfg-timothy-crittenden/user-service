@@ -78,7 +78,8 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 HttpMethod.DELETE,
-                                "/api/users/*/roles/*"
+                                "/api/users/*/roles/*",
+                                "/api/users/*"
                         ).hasRole("ADMIN")
 
                         // -----------------------------------------------------
@@ -111,8 +112,14 @@ public class SecurityConfig {
                         // Everything else under the API requires authentication
                         // -----------------------------------------------------
 
-                        .requestMatchers("/api/**")
-                        .authenticated()
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/auth/me",
+                                "/api/users/*"
+                        ).authenticated()
+
+                        .requestMatchers(HttpMethod.PATCH,
+                                "/api/users/*"
+                        ).authenticated()
 
                         /*
                          * Fail closed. If a new non-API endpoint is accidentally
