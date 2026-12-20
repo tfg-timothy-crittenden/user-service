@@ -7,7 +7,11 @@ import com.timcritt.tfg.infrastructure.web.UserDtoMapper;
 import com.timcritt.tfg.infrastructure.web.dto.UserDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import com.timcritt.tfg.infrastructure.security.CustomUserPrincipal;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import java.util.Objects;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,7 +32,13 @@ public class UserController {
 
 
     @GetMapping("/{id}")
-    public ResponseEntity<UserDto> getById(@PathVariable Long id) {
+    public ResponseEntity<UserDto> getById(
+            @PathVariable Long id, Authentication authentication) {
+
+        if (!isOwner(authentication, id) && !isAdmin(authentication)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
         log.info("GET /api/users/{}", id);
 
         var user = useCase.getUserById(id);
@@ -49,7 +59,15 @@ public class UserController {
 
     //Should only be for self
     @PatchMapping("/{id}")
-    public ResponseEntity<UserDto> update(@PathVariable Long id, @RequestBody UserDto dto) {
+    public ResponseEntity<UserDto> update(
+            @PathVariable Long id,
+            @RequestBody UserDto dto,
+            Authentication authentication) {
+
+        if (!isOwner(authentication, id)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+
         return ResponseEntity.ok(
                 UserDtoMapper.toDto(
                         useCase.updateUser(id, dto.getUsername(), dto.getName(), dto.getSurname(), dto.getEmail())
@@ -69,5 +87,17 @@ public class UserController {
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         useCase.deleteUser(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean isOwner(Authentication authentication, Long userId) {
+        return authentication != null
+                && authentication.getPrincipal() instanceof CustomUserPrincipal principal
+                && Objects.equals(principal.getId(), userId);
+    }
+
+    private boolean isAdmin(Authentication authentication) {
+        return authentication != null
+                && authentication.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
     }
 }
