@@ -10,6 +10,7 @@ import com.timcritt.tfg.domain.event.UserProfileUpdatedEvent;
 import com.timcritt.tfg.domain.model.Role;
 import com.timcritt.tfg.domain.model.aggregate.user.PasswordHash;
 import com.timcritt.tfg.domain.model.aggregate.user.User;
+import com.timcritt.tfg.domain.exception.UsernameChangeNotAllowedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -254,7 +255,7 @@ class UserUseCaseServiceTest {
         when(repository.findById(1L))
                 .thenReturn(Optional.of(user));
 
-        when(repository.findByUsername("newusername"))
+        when(repository.findByUsername("timcritt"))
                 .thenReturn(Optional.empty());
 
         when(repository.findByEmail("new@example.com"))
@@ -265,13 +266,13 @@ class UserUseCaseServiceTest {
 
         User result = service.updateUser(
                 1L,
-                "newusername",
+                "timcritt",
                 "New",
                 "Name",
                 "new@example.com"
         );
 
-        assertEquals("newusername", result.getUsername());
+        assertEquals("timcritt", result.getUsername());
         assertEquals("New", result.getName());
         assertEquals("Name", result.getSurname());
         assertEquals("new@example.com", result.getEmail());
@@ -297,7 +298,7 @@ class UserUseCaseServiceTest {
         when(repository.findById(1L))
                 .thenReturn(Optional.of(user));
 
-        when(repository.findByUsername("newusername"))
+        when(repository.findByUsername("timcritt"))
                 .thenReturn(Optional.empty());
 
         when(repository.findByEmail("tim@example.com"))
@@ -308,7 +309,7 @@ class UserUseCaseServiceTest {
 
         User result = service.updateUser(
                 1L,
-                "newusername",
+                "timcritt",
                 "New",
                 "Name",
                 "tim@example.com"
@@ -467,41 +468,29 @@ class UserUseCaseServiceTest {
     }
 
     @Test
-    void shouldRejectUsernameAlreadyUsedByAnotherUser() {
-        User existingUser =
-                createStudent(1L);
-
-        User otherUser = User.rehydrate(
-                2L,
-                0L,
-                "taken",
-                "Other",
-                "User",
-                "other@example.com",
-                Set.of(Role.STUDENT),
-                PasswordHash.of("hash"),
-                true
-        );
+    void shouldRejectUsernameChange() {
+        User existing = createStudent(1L);
 
         when(repository.findById(1L))
-                .thenReturn(Optional.of(existingUser));
-
-        when(repository.findByUsername("taken"))
-                .thenReturn(Optional.of(otherUser));
+                .thenReturn(Optional.of(existing));
 
         assertThrows(
-                UserAlreadyExistsException.class,
+                UsernameChangeNotAllowedException.class,
                 () -> service.updateUser(
                         1L,
-                        "taken",
-                        "Tim",
-                        "Crittenden",
-                        "tim@example.com"
+                        "different",
+                        "New",
+                        "Name",
+                        "new@example.com"
                 )
         );
 
+        assertEquals("timcritt", existing.getUsername());
+        assertEquals("Tim", existing.getName());
+        assertEquals("tim@example.com", existing.getEmail());
+
         verify(repository, never()).save(any());
-        verifyNoInteractions(emailVerificationService);
+        verifyNoInteractions(emailVerificationService, userEventPublisher);
     }
 
     @Test
@@ -626,41 +615,25 @@ class UserUseCaseServiceTest {
     }
 
     @Test
-    void updateUserShouldNotPublishProfileUpdatedEventWhenOnlyUsernameChanges() {
-        User existing = User.rehydrate(
-                1L,
-                3L,
-                "tim",
-                "Tim",
-                "Crittenden",
-                "tim@example.com",
-                Set.of(Role.STUDENT),
-                PasswordHash.of("hash"),
-                true
-        );
+    void shouldRejectUsernameOnlyChangeWithoutPublishingEvent() {
+        User existing = createVerifiedStudent(1L);
 
         when(repository.findById(1L))
                 .thenReturn(Optional.of(existing));
 
-        when(repository.findByUsername("new-tim"))
-                .thenReturn(Optional.empty());
-
-        when(repository.findByEmail("tim@example.com"))
-                .thenReturn(Optional.of(existing));
-
-        when(repository.save(any(User.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        service.updateUser(
-                1L,
-                "new-tim",
-                "Tim",
-                "Crittenden",
-                "tim@example.com"
+        assertThrows(
+                UsernameChangeNotAllowedException.class,
+                () -> service.updateUser(
+                        1L,
+                        "new-tim",
+                        existing.getName(),
+                        existing.getSurname(),
+                        existing.getEmail()
+                )
         );
 
-        verify(userEventPublisher, never())
-                .publishUserProfileUpdated(any());
+        verify(repository, never()).save(any());
+        verifyNoInteractions(userEventPublisher, emailVerificationService);
     }
 
     @Test

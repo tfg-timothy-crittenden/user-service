@@ -5,6 +5,7 @@ import com.timcritt.tfg.application.port.inbound.UserUseCase;
 import com.timcritt.tfg.domain.model.Role;
 import com.timcritt.tfg.domain.model.aggregate.user.PasswordHash;
 import com.timcritt.tfg.domain.model.aggregate.user.User;
+import com.timcritt.tfg.domain.exception.UsernameChangeNotAllowedException;
 import com.timcritt.tfg.infrastructure.security.CustomUserDetailsService;
 import com.timcritt.tfg.infrastructure.security.SecurityConfig;
 import com.timcritt.tfg.infrastructure.web.controller.UserController;
@@ -146,6 +147,31 @@ class UserControllerSecurityIT {
                                 .content(objectMapper.writeValueAsString(dto))
                 )
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void patchUser_usernameChange_returnsBadRequest() throws Exception {
+        given(userUseCase.updateUser(
+                eq(2L),
+                eq("different"),
+                any(),
+                any(),
+                any()
+        )).willThrow(new UsernameChangeNotAllowedException());
+
+        UserDto dto = new UserDto();
+        dto.setUsername("different");
+        dto.setName("Alice");
+        dto.setSurname("A");
+        dto.setEmail("alice@example.com");
+
+        mvc.perform(
+                        patch("/api/users/2")
+                                .with(user(principal(2L)))
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(dto))
+                )
+                .andExpect(status().isBadRequest());
     }
 
     private CustomUserPrincipal principal(Long id) {
