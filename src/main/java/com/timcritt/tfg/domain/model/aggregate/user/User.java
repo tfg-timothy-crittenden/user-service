@@ -6,6 +6,7 @@ import java.util.Set;
 
 import com.timcritt.tfg.domain.exception.MustNotRemoveLastUserRoleException;
 import com.timcritt.tfg.domain.exception.UserDoesNotHaveRoleException;
+import com.timcritt.tfg.domain.exception.UsernameChangeNotAllowedException;
 import com.timcritt.tfg.domain.model.Role;
 
 public class User {
@@ -13,7 +14,7 @@ public class User {
     private Long id;
     private long version;
 
-    private String username;
+    private final String username;
     private String name;
     private String surname;
     private String email;
@@ -96,8 +97,7 @@ public class User {
         boolean changed = false;
 
         if (!Objects.equals(this.username, username)) {
-            this.username = username;
-            changed = true;
+            throw new UsernameChangeNotAllowedException();
         }
 
         if (!Objects.equals(this.name, name)) {

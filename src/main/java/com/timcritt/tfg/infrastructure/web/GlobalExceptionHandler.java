@@ -2,6 +2,7 @@ package com.timcritt.tfg.infrastructure.web;
 
 import com.timcritt.tfg.infrastructure.web.dto.ErrorResponse;
 import com.timcritt.tfg.application.exception.*;
+import com.timcritt.tfg.domain.exception.UsernameChangeNotAllowedException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -76,6 +77,20 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
     }
 
+
+    @ExceptionHandler(UsernameChangeNotAllowedException.class)
+    public ResponseEntity<ErrorResponse> handleUsernameChange(
+            UsernameChangeNotAllowedException ex,
+            HttpServletRequest req
+    ) {
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.BAD_REQUEST.getReasonPhrase(),
+                ex.getMessage(),
+                req.getRequestURI()
+        );
+        return ResponseEntity.badRequest().body(body);
+    }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex, HttpServletRequest req) {

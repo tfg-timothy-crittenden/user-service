@@ -63,7 +63,7 @@ class UserRepositoryAdapterIT {
     void shouldPersistProfileChangesToExistingUser() {
         User saved = repository.save(createValidStudent());
 
-        saved.updateProfile("fluff", "Fluffy", "Bob");
+        saved.updateProfile(saved.getUsername(), "Fluffy", "Bob");
 
         repository.save(saved);
 

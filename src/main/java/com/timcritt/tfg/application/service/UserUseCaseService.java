@@ -55,6 +55,10 @@ public class UserUseCaseService implements UserUseCase {
                 .orElseThrow(() -> new UserNotFoundException(id, ""));
 
 
+        if (!existingUser.getUsername().equals(username)) {
+            throw new com.timcritt.tfg.domain.exception.UsernameChangeNotAllowedException();
+        }
+
         boolean emailChanged =
                 !existingUser.getEmail().equalsIgnoreCase(email);
 

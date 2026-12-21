@@ -2,6 +2,7 @@ package com.timcritt.tfg.domain.model.aggregate.user;
 
 import com.timcritt.tfg.domain.exception.MustNotRemoveLastUserRoleException;
 import com.timcritt.tfg.domain.exception.UserDoesNotHaveRoleException;
+import com.timcritt.tfg.domain.exception.UsernameChangeNotAllowedException;
 import com.timcritt.tfg.domain.model.Role;
 
 import org.junit.jupiter.api.Test;
@@ -280,19 +281,19 @@ public class UserTest {
 
         // name
         assertThrows(IllegalArgumentException.class,
-                () -> user.updateProfile("bob", null, "Smith"));
+                () -> user.updateProfile("tim", null, "Smith"));
         assertThrows(IllegalArgumentException.class,
-                () -> user.updateProfile("bob", "", "Smith"));
+                () -> user.updateProfile("tim", "", "Smith"));
         assertThrows(IllegalArgumentException.class,
-                () -> user.updateProfile("bob", " ", "Smith"));
+                () -> user.updateProfile("tim", " ", "Smith"));
 
         // surname
         assertThrows(IllegalArgumentException.class,
-                () -> user.updateProfile("bob", "Bob", null));
+                () -> user.updateProfile("tim", "Bob", null));
         assertThrows(IllegalArgumentException.class,
-                () -> user.updateProfile("bob", "Bob", ""));
+                () -> user.updateProfile("tim", "Bob", ""));
         assertThrows(IllegalArgumentException.class,
-                () -> user.updateProfile("bob", "Bob", " "));
+                () -> user.updateProfile("tim", "Bob", " "));
     }
 
     @Test
@@ -339,16 +340,32 @@ public class UserTest {
     }
 
     @Test
-    void updateProfileShouldUpdateUsernameNameAndSurname() {
+    void updateProfileShouldRejectUsernameChangesWithoutMutatingUser() {
+        User user = createValidStudent();
+        long originalVersion = user.getVersion();
+
+        assertThrows(
+                UsernameChangeNotAllowedException.class,
+                () -> user.updateProfile("different", "New", "Name")
+        );
+
+        assertEquals("tim", user.getUsername());
+        assertEquals("Tim", user.getName());
+        assertEquals("Crittenden", user.getSurname());
+        assertEquals(originalVersion, user.getVersion());
+    }
+
+    @Test
+    void updateProfileShouldUpdateNameAndSurname() {
         User user = createValidStudent();
 
         user.updateProfile(
-                "fluffy",
+                "tim",
                 "Fluffy",
                 "Crittenden"
         );
 
-        assertEquals("fluffy", user.getUsername());
+        assertEquals("tim", user.getUsername());
         assertEquals("Fluffy", user.getName());
         assertEquals("Crittenden", user.getSurname());
     }
@@ -586,7 +603,7 @@ public class UserTest {
         long initialVersion = user.getVersion();
 
         user.updateProfile(
-                "fluffy",
+                "tim",
                 "Fluffy",
                 "Crittenden"
         );
